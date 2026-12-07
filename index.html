@@ -198,7 +198,7 @@
                 </div>
                 <!-- Floating Cyber Badge -->
                 <span class="absolute bottom-0 right-0 z-20 bg-cyber-magenta text-white font-mono text-[10px] font-extrabold px-2 py-0.5 rounded-full border border-white shadow-lg uppercase tracking-wider">
-                    LV.02
+                    LV.07
                 </span>
             </div>
 
@@ -214,10 +214,10 @@
             <div class="w-full max-w-md mx-auto bg-black/60 rounded-full p-1 border border-cyber-cyan/30 shadow-inner">
                 <div class="flex justify-between text-[11px] font-mono px-2 mb-1 text-slate-300">
                     <span class="text-cyber-cyan">闖關總進度 (MISSION PROGRESS)</span>
-                    <span class="text-cyber-magenta font-bold">5 / 16 CLEARED (37,5%)</span>
+                    <span class="text-cyber-magenta font-bold">7 / 16 CLEARED (43.75%)</span>
                 </div>
                 <div class="w-full bg-slate-900 h-3 rounded-full overflow-hidden relative">
-                    <div class="bg-gradient-to-r from-cyber-cyan to-cyber-magenta h-full rounded-full transition-all duration-1000 shadow-glow" style="width: 12.5%"></div>
+                    <div class="bg-gradient-to-r from-cyber-cyan to-cyber-magenta h-full rounded-full transition-all duration-1000 shadow-glow" style="width: 43.75%"></div>
                 </div>
             </div>
         </header>
@@ -319,7 +319,7 @@
                     </div>
                 </a>
 
-                    <!-- BUTTON 5: UNLOCKED -->
+                <!-- BUTTON 5: UNLOCKED -->
                 <a href="w5/index.html" onmouseenter="playHoverSFX()" onclick="playClickSFX()" class="card-active glass-panel rounded-xl p-5 border border-cyber-cyan/50 block relative group">
                     <div class="tech-corner tech-tl border-cyber-cyan"></div>
                     <div class="tech-corner tech-tr border-cyber-cyan"></div>
@@ -348,7 +348,7 @@
                     <div class="tech-corner tech-br border-cyber-cyan"></div>
 
                     <div class="flex justify-between items-start mb-3">
-                        <span class="font-mono text-xs text-cyber-cyan bg-cyber-cyan/10 px-2 py-0.5 rounded border border-cyber-cyan/30">WEEK 07</span>
+                        <span class="font-mono text-xs text-cyber-cyan bg-cyber-cyan/10 px-2 py-0.5 rounded border border-cyber-cyan/30">WEEK 06</span>
                         <span class="inline-flex items-center gap-1 font-mono text-[10px] text-cyber-green font-bold bg-cyber-green/10 px-2 py-0.5 rounded border border-cyber-green/40">
                             <span class="w-1.5 h-1.5 rounded-full bg-cyber-green animate-pulse"></span> 已解鎖
                         </span>
@@ -360,19 +360,8 @@
                         <span>➔</span>
                     </div>
                 </a>
-                <!-- BUTTONS 7 to 16: LOCKED (Dynamically Generated via JS for Cleanliness) -->
-                <!-- JS will inject Week 7 to Week 16 locked buttons here -->
 
-            </div>
-        </section>
-    </main>
-
-    <footer class="relative z-20 py-6 border-t border-cyber-cyan/10 text-center font-mono text-xs text-slate-500 mt-12">
-        <p>© 2026 WEB PROGRAMMING PORTFOLIO // Y2K CYBERPUNK EDITION</p>
-        <p class="text-[10px] text-slate-600 mt-1">DESIGNED FOR MISSION CLEARANCE</p>
-    </footer>
-
-     <!-- BUTTON 7 : UNLOCKED -->
+                <!-- BUTTON 7 : UNLOCKED (Dipindahkan ke dalam missionGrid) -->
                 <a href="w7/index.html" onmouseenter="playHoverSFX()" onclick="playClickSFX()" class="card-active glass-panel rounded-xl p-5 border border-cyber-cyan/50 block relative group">
                     <div class="tech-corner tech-tl border-cyber-cyan"></div>
                     <div class="tech-corner tech-tr border-cyber-cyan"></div>
@@ -385,16 +374,15 @@
                             <span class="w-1.5 h-1.5 rounded-full bg-cyber-green animate-pulse"></span> 已解鎖
                         </span>
                     </div>
-                    <h3 class="text-lg font-bold text-white group-hover:text-cyber-magenta transition font-sans mb-1">Week 7- API 非同步資料串接</h3>
+                    <h3 class="text-lg font-bold text-white group-hover:text-cyber-magenta transition font-sans mb-1">Week 7 - API 非同步資料串接</h3>
                     <p class="text-xs text-slate-400 font-mono mb-4"></p>
                     <div class="flex items-center justify-between font-mono text-xs text-cyber-magenta group-hover:translate-x-1 transition">
                         <span>LAUNCH MISSION</span>
                         <span>➔</span>
                     </div>
                 </a>
-                <!-- BUTTONS 8 to 16: LOCKED (Dynamically Generated via JS for Cleanliness) -->
-                <!-- JS will inject Week 8 to Week 16 locked buttons here -->
 
+                <!-- BUTTONS 8 to 16: LOCKED (Dynamically Generated via JS) -->
             </div>
         </section>
     </main>
@@ -416,11 +404,13 @@
             "Web Audio 音效開發",
             "資料庫與 Firebase 整合",
             "期末專題：個人作品集總覽",
-            "課程結業與未來展望"
+            "課程結業與未來展望",
+            "進階部署與效能優化"
         ];
 
-        for (let i = 9; i <= 16; i++) {
-            const titleIndex = i - 3;
+        // Mulai dari i = 8 agar Week 8 ikut muncul
+        for (let i = 8; i <= 16; i++) {
+            const titleIndex = i - 8;
             const weekNum = i < 10 ? `0${i}` : i;
             const titleText = upcomingTitles[titleIndex] || `關卡 ${i} - 待定主題`;
 
@@ -575,4 +565,4 @@
         };
     </script>
 </body>
-</html>    
+</html>
