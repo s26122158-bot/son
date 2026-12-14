@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CineZoom — Nonton Bareng Live & Pencarian Film Langsung</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #0b0e14;
+      color: #f8fafc;
+    }
+
+    @keyframes floatUp {
+      0% { transform: translateY(0) scale(0.7); opacity: 0; }
+      20% { opacity: 1; transform: translateY(-25px) scale(1.2); }
+      100% { transform: translateY(-180px) scale(1); opacity: 0; }
+    }
+
+    .floating-emoji {
+      position: absolute;
+      bottom: 24px;
+      font-size: 2rem;
+      pointer-events: none;
+      animation: floatUp 2.2s ease-out forwards;
+      z-index: 30;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #111622; }
+    ::-webkit-scrollbar-thumb { background: #3b82f6; border-radius: 9999px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <script>
+    // =========================================================================
+    // KONEKSI DATABASE GOOGLE APPS SCRIPT MILIKMU
+    // =========================================================================
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbzy2rnrm9zhxGvadTO3vA5zQw-3jWzbmNRZltroBwTXTg6Q8pdHNHJDzcpI50EMB70c/exec";
+  </script>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: MASUK ROOM ALA ZOOM (LEADER ATAU ANGGOTA)                    -->
+  <!-- ===================================================================== -->
+  <div id="join-modal" class="fixed inset-0 z-50 bg-[#0b0e14]/95 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-[#131824] border border-slate-700/80 w-full max-w-md rounded-3xl p-6 sm:p-8 shadow-2xl">
+      <div class="text-center mb-6">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-blue-600 text-white text-2xl font-black mb-3 shadow-lg shadow-blue-600/30">
+          🎥
+        </div>
+        <h1 class="text-2xl font-black text-white">CineZoom Watch-Party</h1>
+        <p class="text-xs sm:text-sm text-slate-400 mt-1">Cari film langsung & tonton bersama secara live!</p>
+      </div>
+
+      <form id="join-form" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-blue-400 mb-1.5">Nama Tampilan (Display Name)</label>
+          <input id="input-name" type="text" required maxlength="20" placeholder="Contoh: Andi"
+            class="w-full px-4 py-3 rounded-xl bg-[#0b0e14] border border-slate-700 text-white text-sm focus:outline-none focus:border-blue-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-blue-400 mb-1.5">ID Room / Kode Kelas</label>
+          <input id="input-room" type="text" required maxlength="25" placeholder="Contoh: NOBAR-UAS-01"
+            class="w-full px-4 py-3 rounded-xl bg-[#0b0e14] border border-slate-700 text-white font-mono text-sm focus:outline-none focus:border-blue-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-blue-400 mb-1.5">Pilih Peran Masuk Room</label>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="cursor-pointer">
+              <input type="radio" name="role" value="LEADER" class="peer hidden" checked />
+              <div class="p-3 rounded-xl border border-slate-700 bg-[#0b0e14] peer-checked:border-blue-500 peer-checked:bg-blue-600/15 text-center transition">
+                <div class="text-xl mb-1">👑</div>
+                <div class="text-xs font-extrabold text-white">Leader (Host)</div>
+                <div class="text-[10px] text-slate-400 mt-0.5">Cari & putar film langsung</div>
+              </div>
+            </label>
+
+            <label class="cursor-pointer">
+              <input type="radio" name="role" value="MEMBER" class="peer hidden" />
+              <div class="p-3 rounded-xl border border-slate-700 bg-[#0b0e14] peer-checked:border-emerald-500 peer-checked:bg-emerald-600/15 text-center transition">
+                <div class="text-xl mb-1">🍿</div>
+                <div class="text-xs font-extrabold text-white">Anggota (Guest)</div>
+                <div class="text-[10px] text-slate-400 mt-0.5">Ikut nonton & live chat</div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <button type="submit" class="w-full py-3.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-sm shadow-lg shadow-blue-600/30 transition active:scale-[0.98] mt-2">
+          Gabung ke Room Sekarang 🚀
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- TOP BAR ALA ZOOM MEETING                                              -->
+  <!-- ===================================================================== -->
+  <header id="app-header" class="hidden sticky top-0 z-40 bg-[#131824]/95 backdrop-blur-md border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center font-black text-white">🎥</div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold text-sm sm:text-base text-white">Room: <span id="header-room" class="font-mono text-blue-400">---</span></span>
+            <span id="role-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-600/20 text-blue-300 border border-blue-500/40">
+              👑 LEADER
+            </span>
+          </div>
+          <div class="flex items-center gap-1.5 text-[11px] text-slate-400">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span>Live Sync Aktif • Terhubung Database</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btn-open-stats" type="button"
+          class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-white flex items-center gap-1.5 transition">
+          <span>📊</span>
+          <span>Grafik Room</span>
+        </button>
+
+        <button id="btn-invite" type="button"
+          class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white flex items-center gap-1.5 transition">
+          <span>🔗</span>
+          <span>Undang Teman</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- AREA UTAMA: LAYAR NONTON BERSAMA + LIVE CHAT                          -->
+  <!-- ===================================================================== -->
+  <main id="app-main" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 py-5 space-y-6">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
+
+      <!-- KOLOM KIRI (2/3): LAYAR VIDEO UTAMA / LOBBY MENUNGGU LEADER -->
+      <div class="lg:col-span-2 space-y-4">
+        <!-- Info Film yang Sedang Diputar -->
+        <div class="bg-[#131824] border border-slate-800 rounded-2xl px-4 py-3 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <span class="text-[10px] uppercase tracking-wider font-bold text-blue-400 block">Status Pemutaran Room</span>
+            <h2 id="now-playing-title" class="font-extrabold text-sm sm:text-base text-white truncate">
+              ⏳ Menunggu Leader mencari & memilih film...
+            </h2>
+          </div>
+          <span id="now-playing-badge" class="hidden px-2.5 py-1 rounded-lg bg-rose-600/20 border border-rose-500/40 text-xs font-bold text-rose-300 shrink-0">
+            🔴 LIVE STREAM
+          </span>
+        </div>
+
+        <!-- Kotak Layar Video -->
+        <div class="relative w-full aspect-video rounded-3xl overflow-hidden bg-[#090c12] border border-slate-800 shadow-2xl">
+          <!-- TAMPILAN LOBBY (SAAT LEADER BELUM MEMILIH FILM) -->
+          <div id="waiting-lobby" class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-b from-[#131824] to-[#090c12]">
+            <div class="w-16 h-16 rounded-full bg-blue-600/20 border border-blue-500/40 flex items-center justify-center text-3xl mb-4 animate-bounce">
+              🍿
+            </div>
+            <h3 id="lobby-heading" class="text-lg sm:text-xl font-extrabold text-white">
+              Menunggu Leader Memilih Film...
+            </h3>
+            <p id="lobby-subtext" class="text-xs sm:text-sm text-slate-400 max-w-md mt-1.5 leading-relaxed">
+              Sambil menunggu film dimulai, kamu bisa mengobrol dengan peserta lain di panel Live Chat sebelah kanan.
+            </p>
+          </div>
+
+          <!-- PEMUTAR YOUTUBE -->
+          <iframe id="watch-iframe" class="w-full h-full hidden" src="" title="Watch Party Screen" frameborder="0"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+
+          <!-- Emoji Melayang -->
+          <div id="emoji-layer" class="inset-0 pointer-events-none overflow-hidden"></div>
+        </div>
+
+        <!-- Bar Kontrol Bawah (Peserta & Reaksi Emoji) -->
+        <div class="bg-[#131824] border border-slate-800 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <div class="flex -space-x-2">
+              <div class="w-8 h-8 rounded-full bg-blue-600 border-2 border-[#131824] flex items-center justify-center text-xs font-bold">👑</div>
+              <div class="w-8 h-8 rounded-full bg-emerald-600 border-2 border-[#131824] flex items-center justify-center text-xs font-bold">🍿</div>
+            </div>
+            <div class="text-xs">
+              <span class="font-bold text-white" id="participant-count-label">1 Peserta di Room</span>
+              <span class="block text-[11px] text-slate-400">Pemutaran otomatis tersinkron ke semua layar</span>
+            </div>
+          </div>
+
+          <!-- Tombol Reaksi Cepat -->
+          <div class="flex items-center gap-1.5">
+            <button data-react="ngakak" data-emoji="😂" class="react-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm transition active:scale-90">
+              😂 <span id="cnt-ngakak" class="text-xs font-bold">0</span>
+            </button>
+            <button data-react="keren" data-emoji="🔥" class="react-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm transition active:scale-90">
+              🔥 <span id="cnt-keren" class="text-xs font-bold">0</span>
+            </button>
+            <button data-react="kaget" data-emoji="😱" class="react-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm transition active:scale-90">
+              😱 <span id="cnt-kaget" class="text-xs font-bold">0</span>
+            </button>
+            <button data-react="love" data-emoji="❤️" class="react-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm transition active:scale-90">
+              ❤️ <span id="cnt-love" class="text-xs font-bold">0</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- KOLOM KANAN (1/3): PANEL LIVE CHAT PESERTA -->
+      <div class="bg-[#131824] border border-slate-800 rounded-3xl p-4 flex flex-col h-[470px] lg:h-[520px]">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-3">
+          <div>
+            <h3 class="font-extrabold text-sm text-white">💬 Live Room Chat</h3>
+            <p class="text-[11px] text-slate-400">Obrolan real-time tersimpan di database</p>
+          </div>
+          <span id="chat-count-badge" class="px-2.5 py-0.5 rounded-full bg-blue-600/20 text-blue-300 text-[11px] font-bold">0 Pesan</span>
+        </div>
+
+        <div id="chat-messages" class="flex-1 overflow-y-auto space-y-2.5 pr-1 text-xs">
+          <div class="text-center text-slate-500 py-10 italic">Belum ada obrolan di room ini. Sapa temanmu!</div>
+        </div>
+
+        <form id="chat-form" class="mt-3 pt-3 border-t border-slate-800 flex gap-2">
+          <input id="chat-input" type="text" required maxlength="120" placeholder="Ketik pesan ke semua peserta..."
+            class="flex-1 px-3.5 py-2.5 rounded-xl bg-[#0b0e14] border border-slate-700 text-xs text-white focus:outline-none focus:border-blue-500" />
+          <button type="submit" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition shrink-0">
+            Kirim
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- PENCARIAN FILM LANGSUNG (INSTANT SEARCH — TANPA PERLU SAVE FILM!)   -->
+    <!-- =================================================================== -->
+    <section class="bg-[#131824] border border-slate-800 rounded-3xl p-5">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-4 mb-5">
+        <div>
+          <h3 class="text-base sm:text-lg font-extrabold text-white flex items-center gap-2">
+            <span>🔍 Cari Film Langsung & Putar Serentak</span>
+          </h3>
+          <p id="search-helper-text" class="text-xs text-slate-400 mt-0.5">
+            Ketik judul film apa saja (contoh: "Chinese action full movie" atau "Kung Fu Hustle"), langsung muncul hasilnya dan klik untuk putar!
+          </p>
+        </div>
+
+        <!-- Form Pencarian Langsung -->
+        <form id="live-search-form" class="flex w-full md:w-auto gap-2">
+          <input id="live-search-input" type="text" placeholder="Ketik judul film yang ingin dicari..."
+            class="w-full md:w-80 px-4 py-2.5 rounded-xl bg-[#0b0e14] border border-slate-700 text-xs sm:text-sm text-white focus:outline-none focus:border-blue-500" />
+          <button id="btn-live-search" type="submit"
+            class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs sm:text-sm transition shrink-0">
+            Cari Film
+          </button>
+        </form>
+      </div>
+
+      <!-- Tombol Kategori Cepat (Sekali Klik Langsung Muncul Hasilnya) -->
+      <div class="flex items-center gap-2 overflow-x-auto pb-3 mb-4">
+        <span class="text-xs text-slate-400 shrink-0">Rekomendasi Cepat:</span>
+        <button data-query="Chinese Action Full Movie English Sub" class="quick-tag px-3 py-1.5 rounded-full bg-slate-800 hover:bg-blue-600 text-xs font-semibold text-slate-200 hover:text-white transition shrink-0">
+          🥋 Chinese Action
+        </button>
+        <button data-query="Chinese Romance Full Movie English Sub" class="quick-tag px-3 py-1.5 rounded-full bg-slate-800 hover:bg-blue-600 text-xs font-semibold text-slate-200 hover:text-white transition shrink-0">
+          💖 Chinese Romance
+        </button>
+        <button data-query="Sci-Fi Full Movie English" class="quick-tag px-3 py-1.5 rounded-full bg-slate-800 hover:bg-blue-600 text-xs font-semibold text-slate-200 hover:text-white transition shrink-0">
+          🚀 Sci-Fi Full Movie
+        </button>
+        <button data-query="Comedy Full Movie English" class="quick-tag px-3 py-1.5 rounded-full bg-slate-800 hover:bg-blue-600 text-xs font-semibold text-slate-200 hover:text-white transition shrink-0">
+          😂 Comedy Full Movie
+        </button>
+        <button data-query="Horror Full Movie English" class="quick-tag px-3 py-1.5 rounded-full bg-slate-800 hover:bg-blue-600 text-xs font-semibold text-slate-200 hover:text-white transition shrink-0">
+          👻 Horror Full Movie
+        </button>
+      </div>
+
+      <!-- Status Pencarian -->
+      <div id="search-status-bar" class="hidden text-xs text-blue-400 font-semibold mb-3">
+        ⏳ Sedang mencari film di YouTube...
+      </div>
+
+      <!-- Grid Hasil Pencarian Film -->
+      <div id="movies-catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+        <!-- Hasil pencarian langsung dirender di sini -->
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL GRAFIK STATISTIK ROOM (CHART.JS)                                -->
+  <!-- ===================================================================== -->
+  <div id="stats-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#131824] border border-slate-700 w-full max-w-2xl rounded-3xl p-6 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+        <h3 class="text-base sm:text-lg font-extrabold text-white">📊 Statistik Aktivitas Watch-Party Room</h3>
+        <button id="btn-close-stats" type="button" class="w-8 h-8 rounded-full bg-slate-800 text-white font-bold">✕</button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="bg-[#0b0e14] border border-slate-800 rounded-2xl p-4">
+          <h4 class="text-xs font-bold text-slate-300 text-center mb-2">Grafik Reaksi Penonton Live</h4>
+          <div class="h-52">
+            <canvas id="chart-reactions"></canvas>
+          </div>
+        </div>
+        <div class="bg-[#0b0e14] border border-slate-800 rounded-2xl p-4">
+          <h4 class="text-xs font-bold text-slate-300 text-center mb-2">Statistik Interaksi Room</h4>
+          <div class="h-52">
+            <canvas id="chart-activity"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. KOLEKSI AWAL FULL MOVIE (LANGSUNG TAMPIL SAAT MASUK ROOM)
+    // =========================================================================
+    const INITIAL_MOVIES = [
+      {
+        id: "Lti9AZ4P97s",
+        title: "Lady Detective Shadow (Chinese Action Full Movie)",
+        channel: "China Movie Channel",
+        duration: "1:32:15",
+        poster: "https://i.ytimg.com/vi/Lti9AZ4P97s/hqdefault.jpg"
+      },
+      {
+        id: "v9Zhkx7Zau4",
+        title: "You Are My Secret (Chinese Romance Full Movie)",
+        channel: "MangoTV English",
+        duration: "1:45:10",
+        poster: "https://i.ytimg.com/vi/v9Zhkx7Zau4/hqdefault.jpg"
+      },
+      {
+        id: "lGlSSTKtV0A",
+        title: "Everyday Hero (Chinese Drama Full Movie)",
+        channel: "China Movie Channel",
+        duration: "1:28:40",
+        poster: "https://i.ytimg.com/vi/lGlSSTKtV0A/hqdefault.jpg"
+      },
+      {
+        id: "YM5R1NnoV44",
+        title: "Alien Hunters (Sci-Fi Comedy Full Movie)",
+        channel: "Stash Movies",
+        duration: "1:25:05",
+        poster: "https://i.ytimg.com/vi/YM5R1NnoV44/hqdefault.jpg"
+      },
+      {
+        id: "DsorgyMToUw",
+        title: "Asteroid (Full Sci-Fi Disaster Movie)",
+        channel: "World Movie Central",
+        duration: "1:30:22",
+        poster: "https://i.ytimg.com/vi/DsorgyMToUw/hqdefault.jpg"
+      },
+      {
+        id: "kcOaAqGBWLo",
+        title: "Space Trucker Bruce (Sci-Fi Action Full Movie)",
+        channel: "Sci-Fi Central",
+        duration: "1:34:18",
+        poster: "https://i.ytimg.com/vi/kcOaAqGBWLo/hqdefault.jpg"
+      },
+      {
+        id: "9xpaoO_n0BY",
+        title: "Night of the Alien (Comedy Full Movie)",
+        channel: "Indie Rights Movies",
+        duration: "1:22:30",
+        poster: "https://i.ytimg.com/vi/9xpaoO_n0BY/hqdefault.jpg"
+      },
+      {
+        id: "l12zMEZXUQQ",
+        title: "UFO Roswell Road Trip (Mystery Full Movie)",
+        channel: "Movie Central",
+        duration: "1:36:12",
+        poster: "https://i.ytimg.com/vi/l12zMEZXUQQ/hqdefault.jpg"
+      }
+    ];
+
+    // State Sesi Pengguna
+    let currentUser = "";
+    let currentRoom = "";
+    let currentRole = "MEMBER";
+
+    let displayedMovies = [...INITIAL_MOVIES];
+    let currentPlayingVideoId = "";
+    let totalMoviesPlayedCount = 0;
+    let chatHistory = [];
+    let reactionTotals = { ngakak: 0, keren: 0, kaget: 0, love: 0 };
+    let activeParticipants = new Set();
+
+    let chartReactInstance = null;
+    let chartActivityInstance = null;
+
+    // =========================================================================
+    // 2. FITUR PENCARIAN FILM LANGSUNG TANPA SAVE (LIVE SEARCH API)
+    // =========================================================================
+    // Daftar server pencarian video publik (tanpa butuh API Key)
+    const SEARCH_INSTANCES = [
+      "https://pipedapi.kavin.rocks",
+      "https://pipedapi.tokhmi.xyz",
+      "https://api.piped.projectsegfau.lt",
+      "https://inv.nadeko.net/api/v1"
+    ];
+
+    function formatDurationSeconds(sec) {
+      if (!sec || isNaN(sec)) return "Full Movie";
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+      return `${m}:${String(s).padStart(2, "0")}`;
+    }
+
+    async function searchMoviesLive(queryText) {
+      const statusBar = document.getElementById("search-status-bar");
+      statusBar.classList.remove("hidden");
+      statusBar.textContent = `⏳ Mencari "${queryText}" di YouTube...`;
+
+      // Cek juga jika user langsung menempelkan link YouTube di kotak pencarian
+      const directYtMatch = queryText.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+      if (directYtMatch) {
+        const vidId = directYtMatch[1];
+        displayedMovies = [{
+          id: vidId,
+          title: `Video YouTube (${vidId})`,
+          channel: "Direct Link",
+          duration: "Siap Putar",
+          poster: `https://i.ytimg.com/vi/${vidId}/hqdefault.jpg`
+        }];
+        statusBar.textContent = "✅ Link YouTube terdeteksi! Klik untuk memutar.";
+        renderCatalogGrid();
+        return;
+      }
+
+      // Coba ambil hasil pencarian langsung dari API publik
+      for (const baseUrl of SEARCH_INSTANCES) {
+        try {
+          const isInvidious = baseUrl.includes("/api/v1");
+          const endpoint = isInvidious
+            ? `${baseUrl}/search?q=${encodeURIComponent(queryText)}&type=video`
+            : `${baseUrl}/search?q=${encodeURIComponent(queryText)}&filter=videos`;
+
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 5000);
+          const res = await fetch(endpoint, { signal: controller.signal });
+          clearTimeout(timeoutId);
+
+          if (!res.ok) continue;
+          const data = await res.json();
+          const items = isInvidious ? data : data.items;
+
+          if (Array.isArray(items) && items.length > 0) {
+            displayedMovies = items.slice(0, 12).map((item) => {
+              const vidId = isInvidious
+                ? item.videoId
+                : (item.url || "").replace("/watch?v=", "");
+              return {
+                id: vidId,
+                title: item.title || "Untitled Video",
+                channel: isInvidious ? item.author : (item.uploaderName || "YouTube"),
+                duration: formatDurationSeconds(isInvidious ? item.lengthSeconds : item.duration),
+                poster: `https://i.ytimg.com/vi/${vidId}/hqdefault.jpg`
+              };
+            }).filter((m) => m.id && m.id.length === 11);
+
+            if (displayedMovies.length > 0) {
+              statusBar.textContent = `✅ Ditemukan ${displayedMovies.length} hasil untuk "${queryText}"`;
+              renderCatalogGrid();
+              return;
+            }
+          }
+        } catch (e) {
+          // Lanjut coba server cadangan berikutnya
+        }
+      }
+
+      // Fallback cerdas: filter katalog lokal jika semua server pencarian sedang sibuk
+      const kw = queryText.toLowerCase();
+      const localMatches = INITIAL_MOVIES.filter((m) => m.title.toLowerCase().includes(kw));
+      if (localMatches.length > 0) {
+        displayedMovies = localMatches;
+        statusBar.textContent = `✅ Menampilkan ${localMatches.length} film yang cocok dengan "${queryText}"`;
+      } else {
+        displayedMovies = INITIAL_MOVIES;
+        statusBar.textContent = `⚠️ Server pencarian sedang sibuk — menampilkan katalog film populer (atau kamu bisa langsung paste link YouTube di kotak pencarian!).`;
+      }
+      renderCatalogGrid();
+    }
+
+    // =========================================================================
+    // 3. SINKRONISASI REAL-TIME ROOM VIA GOOGLE APPS SCRIPT
+    // =========================================================================
+    async function syncRoomState() {
+      if (!currentRoom) return;
+
+      try {
+        const res = await fetch(`${GAS_API_URL}?room=${encodeURIComponent(currentRoom)}`);
+        const data = await res.json();
+
+        if (data && data.success && Array.isArray(data.pins)) {
+          const chats = [];
+          const reacts = { ngakak: 0, keren: 0, kaget: 0, love: 0 };
+          const users = new Set([currentUser]);
+          let latestBroadcastMovie = null;
+          let playedCounter = 0;
+
+          data.pins.forEach((row) => {
+            if (row.userName) users.add(row.userName);
+
+            try {
+              const payload = JSON.parse(row.caption);
+              if (payload.type === "SELECT_MOVIE") {
+                latestBroadcastMovie = payload.movie;
+                playedCounter += 1;
+              } else if (payload.type === "CHAT") {
+                chats.push({
+                  user: row.userName,
+                  role: payload.role || "MEMBER",
+                  text: payload.text
+                });
+              } else if (payload.type === "REACT" && reacts[payload.react] !== undefined) {
+                reacts[payload.react] += 1;
+              }
+            } catch (e) {}
+          });
+
+          chatHistory = chats;
+          reactionTotals = reacts;
+          activeParticipants = users;
+          totalMoviesPlayedCount = playedCounter;
+
+          updateParticipantsUI();
+          updateReactionsUI();
+          renderChatMessages();
+
+          // Jika Leader memilih film baru, otomatis putar di layar semua anggota!
+          if (latestBroadcastMovie && latestBroadcastMovie.id !== currentPlayingVideoId) {
+            applyMovieToScreen(latestBroadcastMovie);
+          }
+        }
+      } catch (err) {
+        console.warn("Menunggu sinkronisasi...", err);
+      }
+    }
+
+    async function sendEventToRoom(payloadObj) {
+      await fetch(GAS_API_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          action: "checkin",
+          room: currentRoom,
+          userName: currentUser,
+          lat: 0,
+          lng: 0,
+          caption: JSON.stringify(payloadObj),
+          photoBase64: ""
+        })
+      });
+    }
+
+    // =========================================================================
+    // 4. PEMUTARAN SERENTAK (LEADER PILIH -> SEMUA NONTON)
+    // =========================================================================
+    function applyMovieToScreen(movie) {
+      currentPlayingVideoId = movie.id;
+
+      document.getElementById("waiting-lobby").classList.add("hidden");
+      const iframe = document.getElementById("watch-iframe");
+      iframe.src = `https://www.youtube.com/embed/${movie.id}?autoplay=1`;
+      iframe.classList.remove("hidden");
+
+      document.getElementById("now-playing-title").textContent = `🎬 Sedang Tayang: ${movie.title}`;
+      document.getElementById("now-playing-badge").classList.remove("hidden");
+
+      renderCatalogGrid();
+    }
+
+    async function leaderPlayMovie(movie) {
+      if (currentRole !== "LEADER") {
+        alert("Hanya Leader (Host) yang dapat memilih film untuk diputar!");
+        return;
+      }
+
+      // Langsung putar di layar Leader tanpa menunggu reload
+      applyMovieToScreen(movie);
+
+      // Siarkan ID film ke Google Sheets agar layar semua Anggota ikut memutar
+      await sendEventToRoom({
+        type: "SELECT_MOVIE",
+        movie: movie
+      });
+    }
+
+    // =========================================================================
+    // 5. RENDER UI KATALOG, CHAT, PESERTA & REAKSI
+    // =========================================================================
+    function renderCatalogGrid() {
+      const grid = document.getElementById("movies-catalog-grid");
+      grid.innerHTML = "";
+
+      displayedMovies.forEach((movie) => {
+        const isCurrent = movie.id === currentPlayingVideoId;
+        const isLeader = currentRole === "LEADER";
+
+        const card = document.createElement("div");
+        card.className = `rounded-2xl overflow-hidden bg-[#0b0e14] border transition flex flex-col ${
+          isCurrent
+            ? "border-blue-500 ring-2 ring-blue-500/40"
+            : isLeader
+            ? "border-slate-800 hover:border-blue-500/70 cursor-pointer"
+            : "border-slate-800/80 opacity-85"
+        }`;
+
+        card.innerHTML = `
+          <div class="relative aspect-video bg-black overflow-hidden">
+            <img src="${movie.poster}" alt="${movie.title}" class="w-full h-full object-cover" />
+            <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-black/80 text-[10px] font-mono text-slate-200">${movie.duration}</span>
+            ${
+              isCurrent
+                ? `<div class="absolute inset-0 bg-blue-950/75 flex items-center justify-center text-xs font-extrabold text-blue-200">▶ SEDANG DIPUTAR</div>`
+                : isLeader
+                ? `<div class="absolute inset-0 bg-black/55 opacity-0 hover:opacity-100 flex items-center justify-center text-xs font-extrabold text-white transition">👑 Putar Langsung</div>`
+                : ""
+            }
+          </div>
+          <div class="p-3 flex-1 flex flex-col justify-between">
+            <h4 class="font-bold text-xs sm:text-sm text-white line-clamp-2">${movie.title}</h4>
+            <span class="text-[11px] text-slate-400 mt-1.5 block truncate">📺 ${movie.channel}</span>
+          </div>
+        `;
+
+        if (isLeader) {
+          card.addEventListener("click", () => leaderPlayMovie(movie));
+        }
+        grid.appendChild(card);
+      });
+    }
+
+    function renderChatMessages() {
+      const box = document.getElementById("chat-messages");
+      document.getElementById("chat-count-badge").textContent = `${chatHistory.length} Pesan`;
+
+      if (chatHistory.length === 0) {
+        box.innerHTML = `<div class="text-center text-slate-500 py-10 italic">Belum ada obrolan di room ini. Sapa temanmu!</div>`;
+        return;
+      }
+
+      box.innerHTML = chatHistory
+        .map((c) => {
+          const isHost = c.role === "LEADER";
+          return `
+            <div class="bg-[#0b0e14] border border-slate-800/90 rounded-xl p-2.5">
+              <div class="flex items-center gap-1.5 mb-1">
+                <span class="font-bold ${isHost ? "text-blue-400" : "text-emerald-400"}">${c.user}</span>
+                ${isHost ? `<span class="px-1.5 py-0.2 rounded bg-blue-600/20 text-blue-300 text-[9px] font-bold">HOST</span>` : ""}
+              </div>
+              <p class="text-slate-200 break-words">${c.text}</p>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function updateParticipantsUI() {
+      document.getElementById("participant-count-label").textContent = `${activeParticipants.size} Peserta di Room`;
+    }
+
+    function updateReactionsUI() {
+      document.getElementById("cnt-ngakak").textContent = reactionTotals.ngakak;
+      document.getElementById("cnt-keren").textContent = reactionTotals.keren;
+      document.getElementById("cnt-kaget").textContent = reactionTotals.kaget;
+      document.getElementById("cnt-love").textContent = reactionTotals.love;
+    }
+
+    function spawnFloatingEmoji(emoji) {
+      const layer = document.getElementById("emoji-layer");
+      const el = document.createElement("div");
+      el.className = "floating-emoji";
+      el.textContent = emoji;
+      el.style.left = `${Math.floor(Math.random() * 75) + 10}%`;
+      layer.appendChild(el);
+      setTimeout(() => el.remove(), 2200);
+    }
+
+    // =========================================================================
+    // 6. GRAFIK STATISTIK ROOM (CHART.JS)
+    // =========================================================================
+    function renderStatisticsCharts() {
+      const ctx1 = document.getElementById("chart-reactions").getContext("2d");
+      if (chartReactInstance) chartReactInstance.destroy();
+      chartReactInstance = new Chart(ctx1, {
+        type: "bar",
+        data: {
+          labels: ["😂 Ngakak", "🔥 Keren", "😱 Kaget", "❤️ Suka"],
+          datasets: [{
+            label: "Jumlah Reaksi",
+            data: [reactionTotals.ngakak, reactionTotals.keren, reactionTotals.kaget, reactionTotals.love],
+            backgroundColor: ["#facc15", "#f97316", "#a855f7", "#f43f5e"],
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, ticks: { stepSize: 1, color: "#94a3b8" }, grid: { color: "#1e293b" } },
+            x: { ticks: { color: "#cbd5e1", font: { size: 11 } }, grid: { display: false } }
+          }
+        }
+      });
+
+      const totalReacts = Object.values(reactionTotals).reduce((a, b) => a + b, 0);
+      const ctx2 = document.getElementById("chart-activity").getContext("2d");
+      if (chartActivityInstance) chartActivityInstance.destroy();
+      chartActivityInstance = new Chart(ctx2, {
+        type: "doughnut",
+        data: {
+          labels: ["Pesan Chat", "Reaksi Emoji", "Film Diputar"],
+          datasets: [{
+            data: [chatHistory.length, totalReacts, totalMoviesPlayedCount],
+            backgroundColor: ["#3b82f6", "#ec4899", "#10b981"],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: "right", labels: { color: "#cbd5e1", font: { size: 11 } } } }
+        }
+      });
+    }
+
+    // =========================================================================
+    // 7. EVENT LISTENERS UTAMA
+    // =========================================================================
+    document.addEventListener("DOMContentLoaded", () => {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("room")) {
+        document.getElementById("input-room").value = params.get("room");
+        const memberRadio = document.querySelector('input[name="role"][value="MEMBER"]');
+        if (memberRadio) memberRadio.checked = true;
+      }
+
+      // 1. Gabung ke Room
+      document.getElementById("join-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        currentUser = document.getElementById("input-name").value.trim();
+        currentRoom = document.getElementById("input-room").value.trim();
+        currentRole = document.querySelector('input[name="role"]:checked').value;
+
+        const newUrl = new URL(window.location.href);
+        newUrl.searchParams.set("room", currentRoom);
+        window.history.replaceState({}, "", newUrl.toString());
+
+        document.getElementById("header-room").textContent = currentRoom;
+        const roleBadge = document.getElementById("role-badge");
+
+        if (currentRole === "LEADER") {
+          roleBadge.textContent = `👑 LEADER (${currentUser})`;
+          roleBadge.className = "px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-600/25 text-blue-300 border border-blue-500/40";
+          document.getElementById("lobby-heading").textContent = "Kamu adalah Leader Room Ini 👑";
+          document.getElementById("lobby-subtext").textContent = "Cari judul film di kotak pencarian bawah dan klik filmnya untuk memutar serentak bagi semua anggota!";
+        } else {
+          roleBadge.textContent = `🍿 ANGGOTA (${currentUser})`;
+          roleBadge.className = "px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-600/25 text-emerald-300 border border-emerald-500/40";
+          document.getElementById("search-helper-text").textContent = "Mode Anggota: Kamu dapat melihat daftar film, sementara Leader yang mengontrol pemutaran di layar utama.";
+        }
+
+        document.getElementById("join-modal").classList.add("hidden");
+        document.getElementById("app-header").classList.remove("hidden");
+        document.getElementById("app-main").classList.remove("hidden");
+
+        renderCatalogGrid();
+
+        await sendEventToRoom({ type: "CHAT", role: currentRole, text: `👋 ${currentUser} bergabung ke room!` });
+        await syncRoomState();
+        setInterval(syncRoomState, 3000);
+      });
+
+      // 2. Pencarian Film Langsung (Form & Quick Tags)
+      document.getElementById("live-search-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const query = document.getElementById("live-search-input").value.trim();
+        if (query) searchMoviesLive(query);
+      });
+
+      document.querySelectorAll(".quick-tag").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const q = btn.getAttribute("data-query");
+          document.getElementById("live-search-input").value = q;
+          searchMoviesLive(q);
+        });
+      });
+
+      // 3. Kirim Live Chat
+      document.getElementById("chat-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const input = document.getElementById("chat-input");
+        const text = input.value.trim();
+        if (!text) return;
+
+        input.value = "";
+        chatHistory.push({ user: currentUser, role: currentRole, text });
+        renderChatMessages();
+
+        const box = document.getElementById("chat-messages");
+        box.scrollTop = box.scrollHeight;
+
+        await sendEventToRoom({ type: "CHAT", role: currentRole, text });
+      });
+
+      // 4. Tombol Reaksi Emoji
+      document.querySelectorAll(".react-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const type = btn.getAttribute("data-react");
+          const emoji = btn.getAttribute("data-emoji");
+
+          reactionTotals[type] += 1;
+          updateReactionsUI();
+          spawnFloatingEmoji(emoji);
+
+          await sendEventToRoom({ type: "REACT", react: type });
+        });
+      });
+
+      // 5. Undang Teman
+      document.getElementById("btn-invite").addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(window.location.href);
+          const btn = document.getElementById("btn-invite");
+          btn.innerHTML = "<span>✅</span><span>Link Tersalin!</span>";
+          setTimeout(() => (btn.innerHTML = "<span>🔗</span><span>Undang Teman</span>"), 2000);
+        } catch (err) {
+          prompt("Bagikan link room ini:", window.location.href);
+        }
+      });
+
+      // 6. Modal Grafik Statistik
+      document.getElementById("btn-open-stats").addEventListener("click", () => {
+        renderStatisticsCharts();
+        document.getElementById("stats-modal").classList.remove("hidden");
+      });
+      document.getElementById("btn-close-stats").addEventListener("click", () => {
+        document.getElementById("stats-modal").classList.add("hidden");
+      });
+    });
+  </script>
+</body>
+</html>
